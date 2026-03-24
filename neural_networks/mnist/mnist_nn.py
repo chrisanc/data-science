@@ -1,6 +1,10 @@
 import pandas as pd
 import numpy as np
 
+"""
+Neural Network for the MNIST dataset from SCRATCH!
+"""
+
 class NeuralNetwork:
     """
     Neural Network for our MNIST
@@ -82,34 +86,32 @@ class NeuralNetwork:
         Derivative of the Cross-Entropy loss function with respect the prediction
         """
         return -1 * (y / pred)
-    
-    
-    def onehot_encode(self, y: np.ndarray) -> np.ndarray:
-        return pd.get_dummies(y, dtype=int)
 
 
-    def backward_prop(self, Z1, A1, Z2, A2, n) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    def backward_prop(self, Z1, A1, Z2, A2, W1, b1, W2, b2) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
         """
         Backwards propagation for the data
         This is used along with another methods such as update_params()
         Used to make the model learn
         """
-        # Get the encoded value of y
-        encoded_y = self.onehot_encode(self.y)
-        print(encoded_y)
         # Derivative of Z in respect to W
-        dW2 = 1 / n * (A1 * (Z2 - encoded_y) * 2 * (-encoded_y + A2))
-        db2 = 1 / n * ((A1 - encoded_y) * (2 * (-encoded_y + A2)))
-        dW1 = 1 / n * (self.X * self.relu_derivative(Z1) * (2 * (-encoded_y + A1)))
-        db2 = 1 / n * (self.relu_derivative(Z1) * (2 * (-encoded_y + A1)))
+        dZ2 = A2
+        dA2 = A2 - self.y
+        dW2 = self.loss_derivative(self.y, A2) * dZ2 * dA2
+        db2 = dA2 * self.loss_derivative(self.y, A2)
+        dZ1 = A1
+        dA1 = self.relu_derivative(A2)
+        dW1 = self.loss_derivative(self.y, A1) * dZ1 * dA2
+        db1 = dA1 * self.loss_derivative(self.y, A1)
         
-        return dW2, db2, dW1, db2
+        return dW1, db1, dW2, db2
 
 
     def update_params(self, W1, dW1, b1, db1, W2, dW2, b2, db2, LR = 0.01) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
         """
         Based on the derivatives, we update the parameters
         """
+        print(f"W1 SHAPE: {W1.shape}\ndW1 SHAPE: {dW1.shape}")
         return W1 - (dW1 * LR), b1 - (db1 * LR), W2 - (dW2 * LR), b2 - (db2 * LR)
 
 
@@ -123,12 +125,13 @@ class NeuralNetwork:
         epochs = 1000
         
         # Start the algorithm
-        for _ in range(epochs):
+        for epoch in range(epochs):
             Z1, A1, Z2, A2 = self.forward_prop(W1, b1, W2, b2)
-            dW1, db1, dW2, db2 = self.backward_prop(Z1, A1, Z2, A2, 784)
-            print(dW1)
-            #W1, b1, W2, b2 = self.update_params(W1, dW1, b1, db1, W2, dW2, b2, db2)
-            break
+            dW1, db1, dW2, db2 = self.backward_prop(Z1, A1, Z2, A2, W1, b1, W2, b2)
+            W1, b1, W2, b2 = self.update_params(W1, dW1, b1, db1, W2, dW2, b2, db2)
+
+            if (epoch % 50 == 0):
+                print(f"Iteration {epoch}")
             
         return W1, b1, W2, b2
 
@@ -137,4 +140,4 @@ if __name__ == "__main__":
     nn = NeuralNetwork()
     print(f"X shape: {nn.X.shape}")
     print(f"y shape: {nn.y.shape}")
-    W1, b1, W2, b2 = nn.gradient_descent()
+    nn.gradient_descent()
