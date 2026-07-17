@@ -1,2 +1,4 @@
 *.csv
 *ubyte
+*.tar.gz
+.ipynb_checkpoints/
